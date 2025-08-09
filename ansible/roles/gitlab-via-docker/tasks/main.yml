@@ -1,0 +1,53 @@
+---
+# tasks file for gitlab-via-docker
+
+
+#Очень тупо и сыро сделано. Лишь бы побыстрее
+- name: Create directory
+  file:
+    path: "/mount-script"
+    state: directory
+- name: Добавляем на раннер скрипт, который присобачит диск для хранилища гитлаба
+  template:
+    src: "disk-mount.j2"
+    dest: "/mount-script/disk-mount.sh"
+    mode: "0777"
+- name: Запуск скрипта для монтирования диска
+  shell: /mount-script/disk-mount.sh
+  args:
+    executable: /bin/bash
+  become: true
+
+
+
+
+
+- name: Открытие портов в файерволе
+  ufw:
+    rule: "{{ port_vm_rule }}"
+    port: "{{ item }}"
+  loop: "{{ port_vm }}"
+
+- name: Запуск контейнера GitLab
+  docker_container:
+    name: "{{ gitlab_container_name }}"
+    image: "{{ gitlab_container_image }}"
+    recreate: "{{ gitlab_container_recreate }}"
+    restart_policy: "{{ gitlab_container_restart_policy }}"
+    env:
+      GITLAB_OMNIBUS_CONFIG: |
+        gitlab_rails['gitlab_shell_ssh_port'] = {{ gitlab_container_rails_port }}
+        external_url '{{ gitlab_container_external_url }}'
+        prometheus['enable'] = false
+        alertmanager['enable'] = false
+        mattermost['enable'] = false
+        pages_external_url "{{ gitlab_pages_container_external_url }}"
+        gitlab_pages['enable'] = true
+        gitlab_pages['external_http'] = ['0.0.0.0:8081']
+        nginx['custom_gitlab_server_config'] = "server_name {{ gitlab_container_external_url }};"
+        nginx['custom_pages_server_config'] = "server_name {{ gitlab_pages_container_external_url }}; proxy_pass http://localhost:8081;"
+        gitlab_rails['allow_requests_from'] = ['http://*.pages.vidrking.online']
+      GITLAB_ROOT_PASSWORD: "{{ gitlab_container_root_pass }}"
+      GITLAB_ROOT_EMAIL: "{{ gitlab_container_root_email }}"
+    ports: "{{ gitlab_container_port }}"
+    volumes: "{{ gitlab_container_volumes }}"

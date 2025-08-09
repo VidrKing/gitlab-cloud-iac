@@ -1,0 +1,30 @@
+#!/bin/bash
+
+
+
+#Копипаст из ПСБ_Школа проекта. Переработано бегло
+
+#Установка gitlab-runner и подключение раннеров к проектам взята из урока "Блок: GitLab Runner's"
+curl -L "https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh" | sudo bash
+sudo apt install -y gitlab-runner
+
+##Создание docker-раннера 
+#gitlab-runner register \
+#  --non-interactive \
+#  --url "http://vidrking.ru/" \
+##Тупо вставил токен из своего гитлаба
+#  --registration-token "glrt-kZpbocsqQVKCxBcdLbTm" \
+#  --executor "docker" \
+#  --name "shared-runner" \
+#  --tag-list "docker-runner" \
+#  --run-untagged="false" \
+#  --locked="false" \
+#  --access-level="not_protected" \
+#  --docker-image=docker
+#
+#COM_EXP="gitlab-runner run > /dev/null 2>&1 &"
+#BASHRC_FILE="$HOME/.bashrc"
+#if ! grep -qF "$COM_EXP" "$BASHRC_FILE"; then
+#  echo "$COM_EXP" >> ~/.bashrc
+#fi
+#gitlab-runner run > /dev/null 2>&1 &

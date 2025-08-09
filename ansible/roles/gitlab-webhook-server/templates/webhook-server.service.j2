@@ -1,0 +1,15 @@
+# templates/webhook-server.service.j2
+
+[Unit]
+Description=GitLab Webhook Server
+After=network.target
+
+[Service]
+User={{ service_user }}
+Group={{ service_group }}
+ExecStart=/usr/bin/python3 {{ webhook_server_path }}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

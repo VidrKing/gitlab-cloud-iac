@@ -1,0 +1,59 @@
+#!/bin/bash
+
+
+
+#Тупо сделал запрос в gpt o3-mini
+
+# Этот скрипт находит раздел /dev/vdb1, монтирует его в /mnt/gl и добавляет запись в /etc/fstab,
+# чтобы при перезагрузке системы диск продолжал монтироваться с нужными правами.
+#
+# Перед запуском убедитесь, что у вас есть привилегии суперпользователя.
+
+# Проверяем наличие раздела /dev/vdb1
+if [ ! -b /dev/vdb1 ]; then
+  echo "Ошибка: Раздел /dev/vdb1 не найден."
+  exit 1
+fi
+
+# Создаем точку монтирования, если ее нет
+if [ ! -d /mnt/gl ]; then
+  echo "Создаем точку монтирования /mnt/gl"
+  sudo mkdir -p /mnt/gl
+fi
+
+# Получаем UUID раздела /dev/vdb1
+UUID=$(sudo blkid -s UUID -o value /dev/vdb1)
+if [ -z "$UUID" ]; then
+  echo "Ошибка: Не удалось получить UUID для /dev/vdb1."
+  exit 1
+fi
+
+# Создаем резервную копию файла /etc/fstab
+echo "Создаем резервную копию /etc/fstab"
+sudo cp /etc/fstab /etc/fstab.bak
+
+# Проверяем, есть ли уже запись для этого UUID в /etc/fstab
+if grep -q "$UUID" /etc/fstab; then
+  echo "Запись для раздела с UUID=$UUID уже существует в /etc/fstab."
+else
+  # Добавляем запись в /etc/fstab
+  # Параметры монтирования: defaults - стандартные опции, 0 0 - отключаем дамп и проверку fsck.
+  echo "Добавляем запись в /etc/fstab"
+  echo "UUID=$UUID   /mnt/gl   auto   defaults   0   0" | sudo tee -a /etc/fstab >/dev/null
+fi
+
+# Монтируем раздел
+echo "Монтируем раздел /dev/vdb1 в /mnt/gl"
+sudo mount /mnt/gl
+if mountpoint -q /mnt/gl; then
+  echo "Раздел /dev/vdb1 успешно примонтирован в /mnt/gl"
+else
+  echo "Ошибка: Не удалось примонтировать /dev/vdb1 в /mnt/gl"
+  exit 1
+fi
+
+# Настройка прав доступа для пользователя (в данном примере права 777, но можно изменить под нужды)
+echo "Устанавливаем права доступа 777 для /mnt/gl"
+sudo chmod 777 /mnt/gl
+
+echo "Скрипт завершил выполнение. При следующей перезагрузке /mnt/gl будет автоматически примонтирован."

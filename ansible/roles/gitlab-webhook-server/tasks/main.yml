@@ -1,0 +1,61 @@
+# tasks/main.yml
+
+- name: Ensure Python 3 and pip3 are installed
+  become: yes
+  apt:
+    name:
+      - python3
+      - python3-pip
+    state: present
+    update_cache: yes
+
+- name: Install Python dependencies
+  become: yes
+  pip:
+    name: "{{ python_dependencies }}"
+    executable: pip3
+
+- name: Ensure service group exists
+  become: yes
+  group:
+    name: "{{ service_group }}"
+    state: present
+    system: yes
+
+- name: Ensure service user exists
+  become: yes
+  user:
+    name: "{{ service_user }}"
+    group: "{{ service_group }}"
+    system: yes
+    create_home: no
+
+- name: Ensure webhook server directory exists
+  become: yes
+  file:
+    path: "{{ webhook_server_path | dirname }}"
+    state: directory
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: '0755'
+
+- name: Create systemd service unit file
+  become: yes
+  template:
+    src: webhook-server.service.j2
+    dest: /etc/systemd/system/{{ webhook_service_name }}.service
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Reload systemd daemon
+  become: yes
+  systemd:
+    daemon_reload: yes
+
+- name: Enable and start webhook server service
+  become: yes
+  systemd:
+    name: "{{ webhook_service_name }}"
+    enabled: yes
+    state: started

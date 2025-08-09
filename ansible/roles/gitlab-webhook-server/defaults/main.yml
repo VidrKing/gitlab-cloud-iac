@@ -1,0 +1,17 @@
+# defaults/main.yml
+
+# Путь к файлу сервера
+webhook_server_path: /mnt/gl/webhook-server/server.py
+
+# Список зависимостей Python
+python_dependencies:
+  - flask
+
+# Имя сервиса
+webhook_service_name: webhook-server
+
+# Пользователь, от которого будет запускаться сервис
+service_user: webhook-user
+
+# Группа пользователя
+service_group: webhook-user
